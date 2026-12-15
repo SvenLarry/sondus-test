@@ -730,6 +730,7 @@ const SPB={}; let SPBp=null;
 function spBundle(){ return SPBp||(SPBp=Promise.all(['spuren_a.json','spuren_b.json'].map(f=>fetch(f).then(r=>r.json()).catch(()=>({})))).then(a=>{a.forEach(o=>Object.assign(SPB,o));})); }
 async function spHole(p){ await spBundle(); const k=p.replace(/^spuren\//,''); if(!(k in SPB)) throw new Error('fehlt'); return SPB[k]; }
 
+/* © 2026 Sven Marquardt – Sondus. Alle Rechte vorbehalten. Kopieren, Weitergabe und Nachbau ohne schriftliche Erlaubnis verboten. */
 /* =======================================================================
    Sondus — Karten- und Fundapp für Sondengänger
    Alle Kartendienste wurden gegen GetCapabilities verifiziert.
@@ -1482,7 +1483,8 @@ let tt=null;
 // und sie ist als CC BY 4.0 kommerziell frei nutzbar. Die Kachelserver
 // von OpenStreetMap und OpenTopoMap sind das nicht - deren Fair-Use-
 // Regeln schliessen den Dauerbetrieb einer Bezahl-App aus.
-let baseKey=ls('base','farbe'), ovKey=ls('ov','shade_de'), opa=+ls('opa',70);
+let baseKey=ls('base','farbe'), ovKey=ls('ov','eigen_de'), opa=+ls('opa',70);
+if(ls('ovmig','')!=='1'){ ovKey='eigen_de'; ss('ov','eigen_de'); ss('ovmig','1'); }
 if(!BASES[baseKey]) baseKey='farbe';
 if(!OVER[ovKey]) ovKey=OVER.shade_de?'shade_de':Object.keys(OVER)[0];
 let pzOn=JSON.parse(ls('pz',JSON.stringify(PZ_HARD)));
