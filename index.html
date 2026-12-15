@@ -726,6 +726,10 @@ textarea:focus,input:focus{outline:none;border-color:var(--brass-d)}
 <script src="wmaps.js" defer></script>
 <script src="geotiff.js"></script>
 <script>
+const SPB={}; let SPBp=null;
+function spBundle(){ return SPBp||(SPBp=Promise.all(['spuren_a.json','spuren_b.json'].map(f=>fetch(f).then(r=>r.json()).catch(()=>({})))).then(a=>{a.forEach(o=>Object.assign(SPB,o));})); }
+async function spHole(p){ await spBundle(); const k=p.replace(/^spuren\//,''); if(!(k in SPB)) throw new Error('fehlt'); return SPB[k]; }
+
 /* =======================================================================
    Sondus — Karten- und Fundapp für Sondengänger
    Alle Kartendienste wurden gegen GetCapabilities verifiziert.
@@ -4709,7 +4713,7 @@ function spurWarnung(c){
 function spurSpeichern(){ ss('spurOn',spurOn?'1':'0'); ss('spurKat',[...spurAn].join(',')); }
 async function spurIndex(){
   if(spurIdx) return spurIdx;
-  try{ spurIdx=new Set(await (await fetch('spuren/index.json')).json()); }catch(e){ spurIdx=new Set(); }
+  try{ spurIdx=new Set((await spBundle(), Object.keys(SPB).filter(x=>x!=='index.json').map(x=>x.replace(/\.json$/,'')))); }catch(e){ spurIdx=new Set(); }
   return spurIdx;}
 function spurSchlachten(){
   if(window.SCHLACHTEN||window._schLaedt) return;
@@ -4726,7 +4730,7 @@ async function spurLaden(){
   for(let la=Math.floor(b.getSouth()*2); la<=Math.floor(b.getNorth()*2); la++)
     for(let lo=Math.floor(b.getWest()*2); lo<=Math.floor(b.getEast()*2); lo++) keys.push(la+'_'+lo);
   const neu=keys.filter(k=>idx.has(k)&&!spurKach.has(k)).slice(0,12);
-  await Promise.all(neu.map(async k=>{ try{ spurKach.set(k, await (await fetch('spuren/'+k+'.json')).json()); }catch(e){} }));
+  await Promise.all(neu.map(async k=>{ try{ spurKach.set(k, await spHole('spuren/'+k+'.json')); }catch(e){} }));
   spurZeichnen();}
 function spurPopup(name,c,sub,zeit,quelle,wiki){
   const k=SPUR_KAT[c]||{n:''}, inf=SPUR_INFO[c]||{};
@@ -4746,7 +4750,7 @@ async function spurNahe(lat,lon,radius){
   for(let la=Math.floor((lat-.05)*2); la<=Math.floor((lat+.05)*2); la++)
     for(let lo=Math.floor((lon-.08)*2); lo<=Math.floor((lon+.08)*2); lo++) keys.push(la+'_'+lo);
   await Promise.all(keys.filter(k=>idx.has(k)&&!spurKach.has(k)).map(async k=>{
-    try{ spurKach.set(k, await (await fetch('spuren/'+k+'.json')).json()); }catch(e){} }));
+    try{ spurKach.set(k, await spHole('spuren/'+k+'.json')); }catch(e){} }));
   const d=(a,b)=>{const R=6371000,x=(b[1]-lon)*Math.PI/180*Math.cos(lat*Math.PI/180),y=(b[0]-lat)*Math.PI/180;return Math.sqrt(x*x+y*y)*R;};
   const out=[];
   for(const k of keys){ const arr=spurKach.get(k); if(!arr) continue;
