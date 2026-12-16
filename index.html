@@ -5278,6 +5278,16 @@ document.getElementById('b3d').onclick=async()=>{
     window.set3d=set3;
     document.querySelectorAll('.g3').forEach(b=>b.onclick=()=>{ window.g3dModus=b.dataset.g; set3(); });
     m3d.on('load',set3);
+    // Blauer Standortpunkt auch in 3D (folgt dem Gelände, wird jede Sekunde nachgeführt)
+    clearInterval(window.dot3Iv);
+    const dotEl=document.createElement('div');
+    dotEl.style.cssText='width:20px;height:20px;border-radius:50%;background:#2f8cff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 14px 4px rgba(47,140,255,.55)';
+    const dotMk=new ml.Marker({element:dotEl,anchor:'center'});
+    let dotDrin=false;
+    const dotNach=()=>{ if(!m3d){ clearInterval(window.dot3Iv); return; }
+      if(typeof fix==='undefined'||!fix) return;
+      dotMk.setLngLat([fix.lon,fix.lat]); if(!dotDrin){ dotMk.addTo(m3d); dotDrin=true; } };
+    dotNach(); window.dot3Iv=setInterval(dotNach,1000);
     m3d.addControl(new ml.NavigationControl({visualizePitch:true}),'top-left');
     m3d.on('error',e=>{ st.textContent='3D-Dienst gerade nicht erreichbar.'; });
     m3d.once('load',()=>{ st.textContent='Mit zwei Fingern neigen und drehen. Höhen: amtliche Daten, Mapterhorn.'; });
@@ -5286,7 +5296,7 @@ document.getElementById('b3d').onclick=async()=>{
 document.getElementById('ex3d').oninput=e=>{ document.getElementById('exv').textContent='×'+e.target.value; if(m3d&&m3d.getSource('dem')) m3d.setTerrain({source:'dem',exaggeration:Number(e.target.value)}); };
 document.getElementById('li3d').oninput=e=>{ document.getElementById('liv').textContent=e.target.value+'°'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-illumination-direction',Number(e.target.value)); };
 document.getElementById('rs3d').oninput=e=>{ document.getElementById('rsv').textContent=e.target.value+'%'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-exaggeration',Number(e.target.value)/100); };
-document.getElementById('x3d').onclick=()=>{ if(m3d){ m3d.remove(); m3d=null; } document.getElementById('v3d').style.display='none'; };
+document.getElementById('x3d').onclick=()=>{ clearInterval(window.dot3Iv); if(m3d){ m3d.remove(); m3d=null; } document.getElementById('v3d').style.display='none'; };
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
   clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600);}
