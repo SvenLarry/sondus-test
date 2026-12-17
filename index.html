@@ -701,6 +701,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--brass-d)}
     <label style="display:flex;align-items:center;gap:8px">Überhöhung <input id="ex3d" type="range" min="1" max="10" step="0.5" value="4" style="flex:1"> <span id="exv" style="width:34px">×4</span></label>
     <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Licht <input id="li3d" type="range" min="0" max="359" step="5" value="315" style="flex:1"> <span id="liv" style="width:34px">315°</span></label>
     <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Relief-Stärke <input id="rs3d" type="range" min="0" max="100" step="5" value="85" style="flex:1"> <span id="rsv" style="width:34px">85%</span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Neigung <input id="pi3d" type="range" min="0" max="80" step="1" value="60" style="flex:1"> <span id="piv" style="width:34px">60°</span></label>
     <div id="st3d" style="opacity:.85;margin-top:6px;font-size:12px">Mit zwei Fingern neigen und drehen. Höhen: amtliche Daten, Mapterhorn.</div>
   </div>
 </div>
@@ -5343,6 +5344,8 @@ document.getElementById('b3d').onclick=async()=>{
 };
 document.getElementById('ex3d').oninput=e=>{ document.getElementById('exv').textContent='×'+e.target.value; if(m3d&&m3d.getSource('dem')) m3d.setTerrain({source:'dem',exaggeration:Number(e.target.value)}); };
 document.getElementById('li3d').oninput=e=>{ document.getElementById('liv').textContent=e.target.value+'°'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-illumination-direction',Number(e.target.value)); };
+document.getElementById('pi3d').oninput=e=>{ document.getElementById('piv').textContent=e.target.value+'°'; if(m3d) m3d.setPitch(Number(e.target.value)); };
+setInterval(()=>{ try{ if(m3d&&document.getElementById('v3d').style.display==='block'){ const pv=Math.round(m3d.getPitch()); const el=document.getElementById('pi3d'); if(document.activeElement!==el){ el.value=pv; document.getElementById('piv').textContent=pv+'°'; } } }catch(e){} },500);
 document.getElementById('rs3d').oninput=e=>{ document.getElementById('rsv').textContent=e.target.value+'%'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-exaggeration',Number(e.target.value)/100); };
 document.getElementById('x3d').onclick=()=>{ clearInterval(window.dot3Iv); if(m3d){ m3d.remove(); m3d=null; } document.getElementById('v3d').style.display='none'; };
 
