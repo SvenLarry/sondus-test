@@ -1924,9 +1924,61 @@ map.on('move zoom viewreset layeradd resize',splitClip);
   const ende=()=>{ zieh=false; };
   sb.addEventListener('pointerup',ende); sb.addEventListener('pointercancel',ende);
 })();
+/* ---------- Relief-Regler direkt auf der Karte ---------- */
+let rgHell=100, rgKon=100;
+function rgFilter(){ try{ const c=ovLayer&&ovLayer.getContainer&&ovLayer.getContainer();
+  if(c) c.style.filter=(rgHell===100&&rgKon===100)?'':'brightness('+rgHell+'%) contrast('+rgKon+'%)'; }catch(e){} }
+map.on('layeradd',()=>setTimeout(rgFilter,60));
+(function(){
+  const bt=document.createElement('button'); bt.id='rgBtn'; bt.textContent='☀ Relief-Regler';
+  bt.style.cssText='position:fixed;left:10px;top:42%;z-index:1200;display:none;padding:10px 12px;border:0;border-radius:12px;background:#dec27d;color:#181d17;font:600 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
+  const pn=document.createElement('div'); pn.id='rgPanel';
+  pn.style.cssText='position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:1300;display:none;background:#121715ee;color:#ece9e1;border-radius:14px;padding:12px;font:14px/1.35 system-ui;box-shadow:0 2px 12px rgba(0,0,0,.6)';
+  const MODI=[['kontrast','Kontrast'],['svf','Himmelsblick'],['slrm','Abweichung'],['hang','Hangneigung'],['licht','Schräglicht']];
+  pn.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Relief einstellen</b><button id="rgX" style="border:0;background:#3a3f38;color:#ece9e1;border-radius:9px;padding:6px 12px;font:600 14px system-ui">✕</button></div>'
+   +'<div id="rgM" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>'
+   +'<label style="display:flex;align-items:center;gap:8px">Licht <input id="rgL" type="range" min="0" max="359" step="5" style="flex:1"><span id="rgLv" style="width:40px;text-align:right"></span></label>'
+   +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Höhe <input id="rgE" type="range" min="1" max="16" step="1" style="flex:1"><span id="rgEv" style="width:40px;text-align:right"></span></label>'
+   +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Helligkeit <input id="rgH" type="range" min="60" max="200" step="5" value="100" style="flex:1"><span id="rgHv" style="width:40px;text-align:right">100%</span></label>'
+   +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Kontrast <input id="rgK" type="range" min="60" max="220" step="5" value="100" style="flex:1"><span id="rgKv" style="width:40px;text-align:right">100%</span></label>'
+   +'<div style="opacity:.75;font-size:12px;margin-top:6px">Licht und Höhe wirken im Modus „Schräglicht“ (wird beim Bewegen automatisch gewählt).</div>';
+  document.body.appendChild(bt); document.body.appendChild(pn);
+  const $=id=>document.getElementById(id);
+  const mb=[];
+  MODI.forEach(([m,t])=>{ const b=document.createElement('button'); b.textContent=t; b.dataset.m=m;
+    b.style.cssText='padding:8px 10px;border:0;border-radius:9px;font:600 13px system-ui';
+    b.onclick=()=>{ reliefModus=m; ss('rmodus',m); lichtNeu(); renderLayers(); mark(); }; $('rgM').appendChild(b); mb.push(b); });
+  function mark(){ mb.forEach(b=>{ const a=b.dataset.m===reliefModus; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1'; }); }
+  function werte(){ $('rgL').value=lichtAz; $('rgLv').textContent=lichtAz+'°'; $('rgE').value=ueberhoehung; $('rgEv').textContent='×'+ueberhoehung; mark(); }
+  const neu=()=>{ lichtNeu(); renderLayers(); };
+  $('rgL').oninput=e=>{ $('rgLv').textContent=e.target.value+'°'; };
+  $('rgL').onchange=e=>{ lichtAz=+e.target.value; if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); neu(); };
+  $('rgE').oninput=e=>{ $('rgEv').textContent='×'+e.target.value; };
+  $('rgE').onchange=e=>{ ueberhoehung=+e.target.value; if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); neu(); };
+  $('rgH').oninput=e=>{ rgHell=+e.target.value; $('rgHv').textContent=rgHell+'%'; rgFilter(); };
+  $('rgK').oninput=e=>{ rgKon=+e.target.value; $('rgKv').textContent=rgKon+'%'; rgFilter(); };
+  bt.onclick=()=>{ werte(); pn.style.display='block'; bt.style.display='none'; };
+  $('rgX').onclick=()=>{ pn.style.display='none'; };
+  setInterval(()=>{ const v3=document.getElementById('v3d'); const in3=v3&&v3.style.display==='block';
+    const ok=!in3&&OVER[ovKey]&&OVER[ovKey].wcs;
+    if(!ok){ bt.style.display='none'; pn.style.display='none'; }
+    else if(pn.style.display!=='block') bt.style.display='block'; },700);
+})();
+/* ---------- Schutzgebiete schnell an/aus ---------- */
+(function(){
+  let gemerkt=null;
+  const b=document.createElement('button'); b.id='pzBtn';
+  b.style.cssText='position:fixed;left:10px;top:calc(42% + 54px);z-index:1200;padding:9px 12px;border:0;border-radius:12px;background:#3a3f38;color:#ece9e1;font:600 13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
+  const txt=()=>{ b.textContent='▨ Schutzgebiete: '+(pzOn.length?'AN':'AUS'); };
+  b.onclick=()=>{ if(pzOn.length){ gemerkt=pzOn.slice(); pzOn=[]; }
+    else pzOn=(gemerkt&&gemerkt.length)?gemerkt:PZ_HARD.slice();
+    applyPz(); renderLayers(); txt(); };
+  document.body.appendChild(b); txt();
+  setInterval(()=>{ const v3=document.getElementById('v3d'); b.style.display=(v3&&v3.style.display==='block')?'none':'block'; txt(); },800);
+})();
 function mkPz(){ if(!pzOn.length) return null;
   return L.tileLayer.wms(PZ_URL,{layers:pzOn.join(','),format:'image/png',transparent:true,
-    version:'1.3.0',opacity:.45,attribution:'© BfN, GeoNutzV'});}
+    version:'1.3.0',opacity:.3,attribution:'© BfN, GeoNutzV'});}
 
 /* ---------- Flurgrenzen ----------
    Damit man sieht, wo der Acker des Bauern aufhoert, der einem die
@@ -5260,7 +5312,7 @@ document.getElementById('b3d').onclick=async()=>{
           attribution:'© GeoBasis-DE / BKG 2026 CC BY 4.0'},
         sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,
           attribution:'Sentinel-2 cloudless, EOX (Contains modified Copernicus Sentinel data)'},
-        dem:{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],encoding:'terrarium',tileSize:512,maxzoom:15,
+        dem:{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],encoding:'terrarium',tileSize:512,maxzoom:12,
           attribution:'Höhendaten: Mapterhorn mit amtlichen Geländemodellen der Länder (Einzelnachweise unter Kartenquellen)'}},
         layers:[{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},
                 {id:'base',type:'raster',source:'base'},
@@ -5461,7 +5513,7 @@ document.getElementById('bScan').onclick=async()=>{
   // Dann findet das Verfahren nur noch Rauschen – deshalb hier abbrechen.
   if(mProPixel>2.5){
     body.innerHTML='<div class="note" style="margin:0">Der Ausschnitt ist zu groß. '
-      +'Ein Bildpunkt entspricht hier <b>'+mProPixel.toFixed(1)+' Metern</b> – darin geht '
+      +'Ein Bildpunkt entspricht hier <b>'+mProPixel.toFixed(1).replace('.',',')+' Metern</b> – darin geht '
       +'jeder Grabhügel unter, und die Auswertung würde nur Rauschen melden.<br><br>'
       +'Zoom näher heran, bis etwa 2 Meter je Bildpunkt, und versuch es nochmal. '
       +'Das entspricht einem Ausschnitt von gut einem Kilometer Kantenlänge.</div>';
