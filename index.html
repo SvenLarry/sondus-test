@@ -5484,9 +5484,9 @@ const scanIcon=t=>L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
        ';border:2.5px solid #e0a93b;background:rgba(224,169,59,.18);'+
        'box-shadow:0 0 0 1px rgba(0,0,0,.45)"></div>'});
 
-document.getElementById('bScan').onclick=async()=>{
+window.scanOpen=async()=>{
   const o=OVER[ovKey];
-  if(!o||o.none||!/schummerung|hillshade|relief|combshade/i.test(o.l||'')){
+  if(!o||o.none||!(ovKey==='eigen_de'||/schummerung|hillshade|relief|combshade/i.test((o.l||'')+' '+(o.n||'')))){
     // Erster Tipp: Relief einschalten. Erst der zweite Tipp sucht Strukturen,
     // weil das Reliefbild vorher geladen sein muss.
     const n=besteEbene('relief');
@@ -5570,7 +5570,7 @@ document.getElementById('bScan').onclick=async()=>{
     +'Ausschnitt: '+rund+' runde, '+lin+' langgestreckte. Bildpunkt entspricht '
     +mProPixel.toFixed(1)+' m.<br><br><b style="color:var(--warn)">Das sind Hinweise, keine Funde.</b> '
     +'Wurzelteller, Erdmieten, Wildsuhlen und Forstspuren sehen im Relief genauso aus. '
-    +'Die App sagt dir, wo sich ein Blick lohnt – mehr nicht.<br><br>Unten: die 5 nächsten. Alle siehst du als Zeichen auf der Karte. Der Regler hier ändert nur, wie viele Hinweise gefunden werden, nicht die Helligkeit des Reliefs (die stellst du mit dem gelben Knopf „Relief-Regler“ ein).</div>'
+    +'Die App sagt dir, wo sich ein Blick lohnt – mehr nicht.<br><br>Unten: die 5 nächsten. Alle siehst du als Zeichen auf der Karte. Der Regler hier ändert nur, wie viele Hinweise gefunden werden, nicht die Helligkeit des Reliefs (die stellst du über die Sonne ☀ unten links ein).</div>'
     +'<div class="sl"><label>Empfindlichkeit <span class="num">'+scanEmpf+' %</span></label>'
     +'<input type="range" id="scanR" min="10" max="100" value="'+scanEmpf+'"></div>'
     +(treffer.length?treffer.slice(0,5).map((t,i)=>
@@ -5583,7 +5583,7 @@ document.getElementById('bScan').onclick=async()=>{
        +'oder die Empfindlichkeit ist zu niedrig.</div>');
   const sr=document.getElementById('scanR');
   if(sr) sr.onchange=()=>{ scanEmpf=+sr.value; ss('scanEmpf',scanEmpf);
-    document.getElementById('bScan').click(); };
+    window.scanOpen(); };
   body.querySelectorAll('.flur').forEach(el=>el.onclick=()=>{
     const t=treffer[+el.dataset.s]; if(!t)return;
     closeSheets(); follow=false; bFollow.classList.remove('on');
@@ -5591,6 +5591,16 @@ document.getElementById('bScan').onclick=async()=>{
   });
 };
 
+/* Seitenleiste „Relief“ öffnet die Relief-Einstellungen (Karte bleibt sichtbar) */
+(function(){
+  const bs=document.getElementById('bScan'), pn=document.getElementById('rgPanel');
+  const sb=document.createElement('button'); sb.textContent='Auffälligkeiten suchen';
+  sb.style.cssText='margin-top:8px;width:100%;padding:10px;border:0;border-radius:10px;background:#3a3f38;color:#ece9e1;font:600 14px system-ui';
+  sb.onclick=()=>{ pn.style.display='none'; window.scanOpen(); };
+  pn.appendChild(sb);
+  bs.onclick=()=>{ if(!ovKey||ovKey==='none'||!OVER[ovKey]){ grpAktiv='eigen'; ovKey='eigen_de'; applyOver(); renderLayers(); }
+    closeSheets(); document.getElementById('rgBtn').click(); };
+})();
 /* ---------- Startseite ---------- */
 const splash=document.getElementById('splash');
 document.getElementById('spGo').onclick=()=>{
