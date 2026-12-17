@@ -1960,7 +1960,7 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
   bt.onclick=()=>{ werte(); pn.style.display='block'; bt.style.display='none'; };
   $('rgX').onclick=()=>{ pn.style.display='none'; };
   setInterval(()=>{ const v3=document.getElementById('v3d'); const in3=v3&&v3.style.display==='block';
-    const ok=!in3&&OVER[ovKey]&&OVER[ovKey].wcs;
+    const ok=!in3&&!document.querySelector('.sheet.on')&&((ovKey&&ovKey!=='none'&&OVER[ovKey])||splitOn);
     if(!ok){ bt.style.display='none'; pn.style.display='none'; }
     else if(pn.style.display!=='block') bt.style.display='block'; },700);
 })();
@@ -1974,7 +1974,7 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
     else pzOn=(gemerkt&&gemerkt.length)?gemerkt:PZ_HARD.slice();
     applyPz(); renderLayers(); txt(); };
   document.body.appendChild(b); txt();
-  setInterval(()=>{ const v3=document.getElementById('v3d'); b.style.display=(v3&&v3.style.display==='block')?'none':'block'; txt(); },800);
+  setInterval(()=>{ const v3=document.getElementById('v3d'); b.style.display=((v3&&v3.style.display==='block')||document.querySelector('.sheet.on'))?'none':'block'; txt(); },800);
 })();
 function mkPz(){ if(!pzOn.length) return null;
   return L.tileLayer.wms(PZ_URL,{layers:pzOn.join(','),format:'image/png',transparent:true,
@@ -5571,10 +5571,10 @@ document.getElementById('bScan').onclick=async()=>{
     +'Ausschnitt: '+rund+' runde, '+lin+' langgestreckte. Bildpunkt entspricht '
     +mProPixel.toFixed(1)+' m.<br><br><b style="color:var(--warn)">Das sind Hinweise, keine Funde.</b> '
     +'Wurzelteller, Erdmieten, Wildsuhlen und Forstspuren sehen im Relief genauso aus. '
-    +'Die App sagt dir, wo sich ein Blick lohnt – mehr nicht.</div>'
+    +'Die App sagt dir, wo sich ein Blick lohnt – mehr nicht.<br><br>Unten: die 5 nächsten. Alle siehst du als Zeichen auf der Karte. Der Regler hier ändert nur, wie viele Hinweise gefunden werden, nicht die Helligkeit des Reliefs (die stellst du mit dem gelben Knopf „Relief-Regler“ ein).</div>'
     +'<div class="sl"><label>Empfindlichkeit <span class="num">'+scanEmpf+' %</span></label>'
     +'<input type="range" id="scanR" min="10" max="100" value="'+scanEmpf+'"></div>'
-    +(treffer.length?treffer.slice(0,40).map((t,i)=>
+    +(treffer.length?treffer.slice(0,5).map((t,i)=>
       `<div class="flur" data-s="${i}"><span class="ri">${t.art.i}</span>
         <div class="t"><b>${t.art.n}</b><small>${t.art.t==='rund'
           ?('rund '+t.dm+' m Durchmesser'):('rund '+Math.round(t.laenge)+' m lang')} · ${t.art.e}</small></div>
