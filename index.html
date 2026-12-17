@@ -1511,7 +1511,7 @@ let lichtAz=315, lichtHoehe=35, ueberhoehung=4;
 const hoehenCache=new Map();
 
 const PAD=8;   // Randstreifen (Zellen) um jede Kachel, damit der Himmelsblick am Kachelrand stimmt
-let reliefModus=ls('rmodus','kontrast');
+let reliefModus=ls('rmodus','licht');
 const RICHT=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
 const hOk=v=>isFinite(v)&&v>-1000;
 
@@ -1952,10 +1952,10 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
   function mark(){ mb.forEach(b=>{ const a=b.dataset.m===reliefModus; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1'; }); }
   function werte(){ $('rgL').value=lichtAz; $('rgLv').textContent=lichtAz+'°'; $('rgE').value=ueberhoehung; $('rgEv').textContent='×'+ueberhoehung; mark(); }
   const neu=()=>{ lichtNeu(); renderLayers(); };
-  $('rgL').oninput=e=>{ $('rgLv').textContent=e.target.value+'°'; };
-  $('rgL').onchange=e=>{ lichtAz=+e.target.value; if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); neu(); };
-  $('rgE').oninput=e=>{ $('rgEv').textContent='×'+e.target.value; };
-  $('rgE').onchange=e=>{ ueberhoehung=+e.target.value; if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); neu(); };
+  let rgT=null;
+  const rgAnw=()=>{ if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); clearTimeout(rgT); rgT=setTimeout(neu,250); };
+  $('rgL').oninput=e=>{ $('rgLv').textContent=e.target.value+'°'; lichtAz=+e.target.value; rgAnw(); };
+  $('rgE').oninput=e=>{ $('rgEv').textContent='×'+e.target.value; ueberhoehung=+e.target.value; rgAnw(); };
   $('rgH').oninput=e=>{ rgHell=+e.target.value; $('rgHv').textContent=rgHell+'%'; rgFilter(); };
   $('rgK').oninput=e=>{ rgKon=+e.target.value; $('rgKv').textContent=rgKon+'%'; rgFilter(); };
   bt.onclick=()=>{ werte(); pn.style.display='block'; bt.style.display='none'; };
