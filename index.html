@@ -1934,7 +1934,7 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
   const bt=document.createElement('button'); bt.id='rgBtn'; bt.textContent='☀'; bt.setAttribute('aria-label','Relief-Regler');
   bt.style.cssText='position:fixed;left:64px;bottom:calc(var(--actH) + var(--eraH) + 18px);z-index:1200;display:none;width:46px;height:46px;padding:0;border:1.5px solid #dec27d;border-radius:50%;background:#14160fe6;color:#dec27d;font:22px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
   const pn=document.createElement('div'); pn.id='rgPanel';
-  pn.style.cssText='position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:1300;display:none;background:#121715ee;color:#ece9e1;border-radius:14px;padding:12px;font:14px/1.35 system-ui;box-shadow:0 2px 12px rgba(0,0,0,.6)';
+  pn.style.cssText='position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:1300;display:none;background:#121715;color:#ece9e1;border-radius:14px;padding:10px 12px;font:14px/1.35 system-ui;box-shadow:0 2px 12px rgba(0,0,0,.6)';
   const MODI=[['kontrast','Kontrast'],['svf','Himmelsblick'],['slrm','Abweichung'],['hang','Hangneigung'],['licht','Schräglicht']];
   pn.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Relief einstellen</b><button id="rgX" style="border:0;background:#3a3f38;color:#ece9e1;border-radius:9px;padding:6px 12px;font:600 14px system-ui">✕</button></div>'
    +'<div id="rgM" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>'
@@ -1942,7 +1942,7 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Höhe <input id="rgE" type="range" min="1" max="16" step="1" style="flex:1"><span id="rgEv" style="width:40px;text-align:right"></span></label>'
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Helligkeit <input id="rgH" type="range" min="60" max="200" step="5" value="100" style="flex:1"><span id="rgHv" style="width:40px;text-align:right">100%</span></label>'
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Kontrast <input id="rgK" type="range" min="60" max="220" step="5" value="100" style="flex:1"><span id="rgKv" style="width:40px;text-align:right">100%</span></label>'
-   +'<div style="opacity:.75;font-size:12px;margin-top:6px">Licht und Höhe wirken im Modus „Schräglicht“ (wird beim Bewegen automatisch gewählt).</div>';
+   +'<div style="opacity:.7;font-size:11.5px;margin-top:4px">Licht und Höhe: Modus „Schräglicht“.</div>';
   document.body.appendChild(bt); document.body.appendChild(pn);
   const $=id=>document.getElementById(id);
   const mb=[];
