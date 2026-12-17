@@ -1942,18 +1942,26 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Höhe <input id="rgE" type="range" min="1" max="16" step="1" style="flex:1"><span id="rgEv" style="width:40px;text-align:right"></span></label>'
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Helligkeit <input id="rgH" type="range" min="60" max="200" step="5" value="100" style="flex:1"><span id="rgHv" style="width:40px;text-align:right">100%</span></label>'
    +'<label style="display:flex;align-items:center;gap:8px;margin-top:4px">Kontrast <input id="rgK" type="range" min="60" max="220" step="5" value="100" style="flex:1"><span id="rgKv" style="width:40px;text-align:right">100%</span></label>'
-   +'<div style="opacity:.7;font-size:11.5px;margin-top:4px">Licht und Höhe: Modus „Schräglicht“.</div>';
+   +'<div id="rgHint" style="opacity:.8;font-size:12px;margin-top:6px"></div>';
   document.body.appendChild(bt); document.body.appendChild(pn);
   const $=id=>document.getElementById(id);
   const mb=[];
   MODI.forEach(([m,t])=>{ const b=document.createElement('button'); b.textContent=t; b.dataset.m=m;
     b.style.cssText='padding:8px 10px;border:0;border-radius:9px;font:600 13px system-ui';
     b.onclick=()=>{ reliefModus=m; ss('rmodus',m); lichtNeu(); renderLayers(); mark(); }; $('rgM').appendChild(b); mb.push(b); });
-  function mark(){ mb.forEach(b=>{ const a=b.dataset.m===reliefModus; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1'; }); }
+  const HINT={kontrast:'Kontrast: zeigt Höhenunterschiede. Hier gibt es nur Helligkeit und Kontrast.',
+    svf:'Himmelsblick: dunkel = Mulde/Graben, hell = Erhebung. Hier gibt es nur Helligkeit und Kontrast.',
+    slrm:'Abweichung: Erhebungen und Senken gegenüber der Umgebung. Hier gibt es nur Helligkeit und Kontrast.',
+    hang:'Hangneigung: Rot = steil, je röter desto steiler. Hier gibt es nur Helligkeit und Kontrast.',
+    licht:'Schräglicht: Du bestimmst Lichtrichtung (Licht) und Stärke der Schatten (Höhe).'};
+  function mark(){ mb.forEach(b=>{ const a=b.dataset.m===reliefModus; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1'; });
+    const on=reliefModus==='licht';
+    ['rgL','rgE'].forEach(id=>{ const e=$(id); e.disabled=!on; e.parentElement.style.opacity=on?'1':'.35'; });
+    const h=$('rgHint'); if(h) h.textContent=HINT[reliefModus]||''; }
   function werte(){ $('rgL').value=lichtAz; $('rgLv').textContent=lichtAz+'°'; $('rgE').value=ueberhoehung; $('rgEv').textContent='×'+ueberhoehung; mark(); }
   const neu=()=>{ lichtNeu(); renderLayers(); };
   let rgT=null;
-  const rgAnw=()=>{ if(reliefModus!=='licht'){ reliefModus='licht'; ss('rmodus','licht'); } mark(); clearTimeout(rgT); rgT=setTimeout(neu,250); };
+  const rgAnw=()=>{ clearTimeout(rgT); rgT=setTimeout(neu,250); };
   $('rgL').oninput=e=>{ $('rgLv').textContent=e.target.value+'°'; lichtAz=+e.target.value; rgAnw(); };
   $('rgE').oninput=e=>{ $('rgEv').textContent='×'+e.target.value; ueberhoehung=+e.target.value; rgAnw(); };
   $('rgH').oninput=e=>{ rgHell=+e.target.value; $('rgHv').textContent=rgHell+'%'; rgFilter(); };
