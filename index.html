@@ -1930,8 +1930,8 @@ function rgFilter(){ try{ const c=ovLayer&&ovLayer.getContainer&&ovLayer.getCont
   if(c) c.style.filter=(rgHell===100&&rgKon===100)?'':'brightness('+rgHell+'%) contrast('+rgKon+'%)'; }catch(e){} }
 map.on('layeradd',()=>setTimeout(rgFilter,60));
 (function(){
-  const bt=document.createElement('button'); bt.id='rgBtn'; bt.textContent='☀ Relief-Regler';
-  bt.style.cssText='position:fixed;left:10px;top:42%;z-index:1200;display:none;padding:10px 12px;border:0;border-radius:12px;background:#dec27d;color:#181d17;font:600 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
+  const bt=document.createElement('button'); bt.id='rgBtn'; bt.textContent='☀'; bt.setAttribute('aria-label','Relief-Regler');
+  bt.style.cssText='position:fixed;left:64px;bottom:calc(var(--actH) + var(--eraH) + 18px);z-index:1200;display:none;width:46px;height:46px;padding:0;border:1.5px solid #dec27d;border-radius:50%;background:#14160fe6;color:#dec27d;font:22px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
   const pn=document.createElement('div'); pn.id='rgPanel';
   pn.style.cssText='position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));z-index:1300;display:none;background:#121715ee;color:#ece9e1;border-radius:14px;padding:12px;font:14px/1.35 system-ui;box-shadow:0 2px 12px rgba(0,0,0,.6)';
   const MODI=[['kontrast','Kontrast'],['svf','Himmelsblick'],['slrm','Abweichung'],['hang','Hangneigung'],['licht','Schräglicht']];
@@ -1964,18 +1964,11 @@ map.on('layeradd',()=>setTimeout(rgFilter,60));
     if(!ok){ bt.style.display='none'; pn.style.display='none'; }
     else if(pn.style.display!=='block') bt.style.display='block'; },700);
 })();
-/* ---------- Schutzgebiete schnell an/aus ---------- */
-(function(){
-  let gemerkt=null;
-  const b=document.createElement('button'); b.id='pzBtn';
-  b.style.cssText='position:fixed;left:10px;top:calc(42% + 54px);z-index:1200;padding:9px 12px;border:0;border-radius:12px;background:#3a3f38;color:#ece9e1;font:600 13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.5)';
-  const txt=()=>{ b.textContent='▨ Schutzgebiete: '+(pzOn.length?'AN':'AUS'); };
-  b.onclick=()=>{ if(pzOn.length){ gemerkt=pzOn.slice(); pzOn=[]; }
-    else pzOn=(gemerkt&&gemerkt.length)?gemerkt:PZ_HARD.slice();
-    applyPz(); renderLayers(); txt(); };
-  document.body.appendChild(b); txt();
-  setInterval(()=>{ const v3=document.getElementById('v3d'); b.style.display=((v3&&v3.style.display==='block')||document.querySelector('.sheet.on'))?'none':'block'; txt(); },800);
-})();
+/* ---------- Schutzgebiete schnell an/aus (steht im Karten-Menü) ---------- */
+let pzGemerkt=null;
+function pzUmschalten(){ if(pzOn.length){ pzGemerkt=pzOn.slice(); pzOn=[]; }
+  else pzOn=(pzGemerkt&&pzGemerkt.length)?pzGemerkt:PZ_HARD.slice();
+  applyPz(); renderLayers(); }
 function mkPz(){ if(!pzOn.length) return null;
   return L.tileLayer.wms(PZ_URL,{layers:pzOn.join(','),format:'image/png',transparent:true,
     version:'1.3.0',opacity:.3,attribution:'© BfN, GeoNutzV'});}
@@ -4170,6 +4163,9 @@ function renderLayers(){
       +'passenden Geländedaten von selbst.';
   ov.appendChild(kopf);
   favListeZeigen(ov);
+  { const e=document.createElement('div'); e.className='row'+(pzOn.length?' sel':'');
+    e.innerHTML='<div class="tick"></div><div class="t"><b>Schutzgebiete: '+(pzOn.length?'AN':'AUS')+'</b><small>Antippen zum '+(pzOn.length?'Ausschalten':'Einschalten')+'</small></div>';
+    e.onclick=pzUmschalten; ov.appendChild(e); }
 
   const zeile=(titel,unten,aktiv,klick,favKey)=>{
     const e=document.createElement('div');
