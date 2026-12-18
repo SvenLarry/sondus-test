@@ -692,17 +692,20 @@ textarea:focus,input:focus{outline:none;border-color:var(--brass-d)}
 <div id="v3d" style="display:none;position:fixed;inset:0;z-index:99999;background:#121715">
   <div id="m3d" style="position:absolute;inset:0"></div>
   <button id="x3d" aria-label="Zurück zur Karte" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;z-index:2;padding:10px 16px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:#dec27d;color:#181d17">← Zurück</button>
-  <div style="position:absolute;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2;background:#121715e6;color:#ece9e1;padding:10px 12px;border-radius:12px;font:14px/1.4 system-ui">
-    <div id="g3d" style="display:flex;gap:8px;margin-bottom:8px">
+  <div id="p3d" style="position:absolute;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2;background:#121715e6;color:#ece9e1;padding:10px 12px;border-radius:12px;font:14px/1.4 system-ui">
+    <div id="g3d" style="display:flex;gap:8px">
       <button data-g="relief" class="g3" style="flex:1;padding:9px;border:0;border-radius:9px;font:600 14px system-ui">Relief</button>
       <button data-g="karte" class="g3" style="flex:1;padding:9px;border:0;border-radius:9px;font:600 14px system-ui">Karte</button>
-      <button data-g="sat" class="g3" style="flex:1;padding:9px;border:0;border-radius:9px;font:600 14px system-ui">Satellit</button>
+      <button data-g="sat" class="g3" style="flex:1;padding:9px;border:0;border-radius:9px;font:600 14px system-ui">Luftbild</button>
+      <button id="r3d" aria-label="Regler ein- oder ausblenden" style="width:46px;padding:9px 0;border:0;border-radius:9px;background:#3a3f38;color:#ece9e1;font:600 16px system-ui">▾</button>
     </div>
-    <label style="display:flex;align-items:center;gap:8px">Überhöhung <input id="ex3d" type="range" min="1" max="10" step="0.5" value="4" style="flex:1"> <span id="exv" style="width:34px">×4</span></label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Licht <input id="li3d" type="range" min="0" max="359" step="5" value="315" style="flex:1"> <span id="liv" style="width:34px">315°</span></label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Relief-Stärke <input id="rs3d" type="range" min="0" max="100" step="5" value="85" style="flex:1"> <span id="rsv" style="width:34px">85%</span></label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Neigung <input id="pi3d" type="range" min="0" max="80" step="1" value="60" style="flex:1"> <span id="piv" style="width:34px">60°</span></label>
-    <div id="st3d" style="opacity:.85;margin-top:6px;font-size:12px">Mit zwei Fingern neigen und drehen. Höhen: amtliche Daten, Mapterhorn.</div>
+    <div id="s3d" style="margin-top:8px">
+    <label style="display:flex;align-items:center;gap:8px">Höhe <input id="ex3d" type="range" min="1" max="10" step="0.5" style="flex:1"> <span id="exv" style="width:40px;text-align:right"></span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Licht <input id="li3d" type="range" min="0" max="355" step="5" style="flex:1"> <span id="liv" style="width:40px;text-align:right"></span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Schatten <input id="rs3d" type="range" min="0" max="200" step="10" style="flex:1"> <span id="rsv" style="width:40px;text-align:right"></span></label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:4px">Neigung <input id="pi3d" type="range" min="0" max="80" step="1" value="60" style="flex:1"> <span id="piv" style="width:40px;text-align:right">60°</span></label>
+    <div id="st3d" style="opacity:.85;margin-top:6px;font-size:12px">Mit zwei Fingern drehen, mit zwei Fingern hoch/runter wischen neigen.</div>
+    </div>
   </div>
 </div>
 
@@ -5294,8 +5297,13 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
 document.getElementById('bLayer').onclick=()=>{renderLayers();licNote();openSheet('shLayer');};
 document.getElementById('bData').onclick=()=>{refresh();openSheet('shData');};
 document.getElementById('bStat').onclick=showStats;
-/* ---------- 3D-Ansicht (MapLibre, nur auf Klick geladen) ---------- */
+/* ---------- 3D-Ansicht (MapLibre, nur auf Klick geladen) ----------
+   Alle Ebenen sind deckend (Hintergrund ganz unten), sonst zeichnet MapLibre
+   halbdurchsichtige Kacheln im 3D mehrfach übereinander -> helle Flächen und Streifen. */
 let m3d=null, ml3dGeladen=null;
+const z3={modus:'relief',ex:3,licht:315,staerke:130};
+try{ Object.assign(z3,JSON.parse(localStorage.getItem('z3d')||'{}')); }catch(e){}
+function z3Merk(){ try{ localStorage.setItem('z3d',JSON.stringify(z3)); }catch(e){} }
 function ml3dLaden(){
   if(ml3dGeladen) return ml3dGeladen;
   ml3dGeladen=new Promise((ok,fehl)=>{
@@ -5304,37 +5312,61 @@ function ml3dLaden(){
     s.onload=()=>ok(window.maplibregl); s.onerror=()=>{ ml3dGeladen=null; fehl(new Error('3D-Bibliothek nicht geladen')); };
     document.head.appendChild(s); });
   return ml3dGeladen; }
+function stil3d(){
+  const lk=(typeof besteEbene==='function')?besteEbene('luft'):null, o=lk&&OVER[lk];
+  const src={
+    eox:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,
+      attribution:'Sentinel-2 cloudless, EOX (Contains modified Copernicus Sentinel data)'},
+    base:{type:'raster',tiles:['https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png'],tileSize:256,maxzoom:18,
+      attribution:'© GeoBasis-DE / BKG 2026 CC BY 4.0'},
+    dem:{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],encoding:'terrarium',tileSize:512,maxzoom:13,
+      attribution:'Höhendaten: Mapterhorn mit amtlichen Geländemodellen der Länder (Einzelnachweise unter Kartenquellen)'},
+    hsdem:{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],encoding:'terrarium',tileSize:512,maxzoom:16}};
+  const lay=[{id:'bg',type:'background',paint:{'background-color':'#ece7da'}},
+    {id:'eox',type:'raster',source:'eox',layout:{visibility:'none'}}];
+  if(o){ src.dop={type:'raster',tileSize:512,minzoom:11,maxzoom:19,attribution:o.a,
+      tiles:[o.u+(o.u.includes('?')?'&':'?')+'SERVICE=WMS&REQUEST=GetMap&VERSION='+o.v+'&LAYERS='+encodeURIComponent(o.l)
+        +'&STYLES=&FORMAT=image/jpeg&WIDTH=512&HEIGHT=512&'+(o.v==='1.3.0'?'CRS':'SRS')+'=EPSG:3857&BBOX={bbox-epsg-3857}']};
+    lay.push({id:'dop',type:'raster',source:'dop',minzoom:11,layout:{visibility:'none'}}); }
+  lay.push({id:'base',type:'raster',source:'base',layout:{visibility:'none'}});
+  const hs=id=>({id,type:'hillshade',source:'hsdem',paint:{'hillshade-method':'standard','hillshade-exaggeration':1,
+    'hillshade-illumination-direction':z3.licht,'hillshade-illumination-anchor':'map',
+    'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#000000'}});
+  lay.push(hs('hs'),hs('hs2'));
+  return {version:8,sources:src,layers:lay,terrain:{source:'dem',exaggeration:z3.ex},
+    sky:{'sky-color':'#a9c4dc','horizon-color':'#e4ebee','fog-color':'#e9e7df','sky-horizon-blend':0.6,'horizon-fog-blend':0.7,'fog-ground-blend':0.9,'atmosphere-blend':0}};
+}
+function set3d(){
+  if(!m3d||!m3d.getLayer('hs')) return;
+  const g=z3.modus, vis=(id,an)=>{ if(m3d.getLayer(id)) m3d.setLayoutProperty(id,'visibility',an?'visible':'none'); };
+  vis('eox',g==='sat'); vis('dop',g==='sat'); vis('base',g==='karte');
+  // Stärke 0..200 %: bis 100 % eine Schattenebene, darüber eine zweite für kräftigere Schatten
+  const f=g==='relief'?1:0.6, s=z3.staerke/100*f;
+  m3d.setPaintProperty('hs','hillshade-exaggeration',Math.min(1,s));
+  m3d.setPaintProperty('hs2','hillshade-exaggeration',Math.max(0,Math.min(1,s-1)));
+  vis('hs',s>0); vis('hs2',s>1);
+  ['hs','hs2'].forEach(id=>m3d.setPaintProperty(id,'hillshade-illumination-direction',z3.licht));
+  document.querySelectorAll('.g3').forEach(b=>{const a=b.dataset.g===g; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1';});
+}
+window.set3d=set3d;
+
+function regler3d(){ const $=id=>document.getElementById(id);
+  $('ex3d').value=z3.ex; $('exv').textContent='×'+z3.ex;
+  $('li3d').value=z3.licht; $('liv').textContent=z3.licht+'°';
+  $('rs3d').value=z3.staerke; $('rsv').textContent=z3.staerke+'%';
+  document.querySelectorAll('.g3').forEach(b=>{const a=b.dataset.g===z3.modus; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1';}); }
 document.getElementById('b3d').onclick=async()=>{
   closeSheets();
   const st=document.getElementById('st3d'), v=document.getElementById('v3d');
-  v.style.display='block'; st.textContent='3D wird geladen …';
+  v.style.display='block'; regler3d(); st.textContent='3D wird geladen …';
   try{
     const ml=await ml3dLaden(), c=map.getCenter();
     if(m3d){ m3d.remove(); m3d=null; }
-    m3d=new ml.Map({container:'m3d',center:[c.lng,c.lat],zoom:Math.max(8,Math.min(16,map.getZoom()-1)),pitch:60,bearing:0,maxPitch:80,
-      style:{version:8,sources:{
-        base:{type:'raster',tiles:['https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png'],tileSize:256,maxzoom:18,
-          attribution:'© GeoBasis-DE / BKG 2026 CC BY 4.0'},
-        sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:256,maxzoom:14,
-          attribution:'Sentinel-2 cloudless, EOX (Contains modified Copernicus Sentinel data)'},
-        dem:{type:'raster-dem',tiles:['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],encoding:'terrarium',tileSize:512,maxzoom:12,
-          attribution:'Höhendaten: Mapterhorn mit amtlichen Geländemodellen der Länder (Einzelnachweise unter Kartenquellen)'}},
-        layers:[{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},
-                {id:'base',type:'raster',source:'base'},
-                {id:'hs',type:'hillshade',source:'dem',paint:{'hillshade-exaggeration':0.85,'hillshade-illumination-direction':315,
-                  'hillshade-illumination-anchor':'map','hillshade-shadow-color':'#1a1a1a','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#555555'}}],
-        terrain:{source:'dem',exaggeration:4}}});
-    const set3=()=>{ if(!m3d||!m3d.getLayer('hs')) return;
-      const g=window.g3dModus||'relief';
-      m3d.setLayoutProperty('base','visibility',g==='sat'?'none':'visible');
-      m3d.setLayoutProperty('sat','visibility',g==='sat'?'visible':'none');
-      m3d.setPaintProperty('base','raster-opacity',g==='relief'?0.35:1);
-      m3d.setPaintProperty('sat','raster-opacity',0.9);
-      m3d.setLayoutProperty('hs','visibility',g==='karte'?'none':'visible');
-      document.querySelectorAll('.g3').forEach(b=>{const a=b.dataset.g===g; b.style.background=a?'#dec27d':'#3a3f38'; b.style.color=a?'#181d17':'#ece9e1';}); };
-    window.set3d=set3;
-    document.querySelectorAll('.g3').forEach(b=>b.onclick=()=>{ window.g3dModus=b.dataset.g; set3(); });
-    m3d.on('load',set3);
+    m3d=new ml.Map({container:'m3d',center:[c.lng,c.lat],zoom:Math.max(11,Math.min(17,map.getZoom()-0.5)),pitch:60,bearing:0,maxPitch:80,
+      style:stil3d(),attributionControl:{compact:true}});
+    m3d.on('load',()=>{ set3d(); st.textContent='Mit zwei Fingern drehen, mit zwei Fingern hoch/runter wischen neigen.'; });
+    let ok3=false; m3d.on('data',()=>{ ok3=true; });
+    setTimeout(()=>{ if(m3d&&!ok3) st.textContent='3D-Dienst gerade nicht erreichbar.'; },15000);
     // Blauer Standortpunkt auch in 3D (folgt dem Gelände, wird jede Sekunde nachgeführt)
     clearInterval(window.dot3Iv);
     const dotEl=document.createElement('div');
@@ -5346,15 +5378,16 @@ document.getElementById('b3d').onclick=async()=>{
       dotMk.setLngLat([fix.lon,fix.lat]); if(!dotDrin){ dotMk.addTo(m3d); dotDrin=true; } };
     dotNach(); window.dot3Iv=setInterval(dotNach,1000);
     m3d.addControl(new ml.NavigationControl({visualizePitch:true}),'top-left');
-    m3d.on('error',e=>{ st.textContent='3D-Dienst gerade nicht erreichbar.'; });
-    m3d.once('load',()=>{ st.textContent='Mit zwei Fingern neigen und drehen. Höhen: amtliche Daten, Mapterhorn.'; });
   }catch(e){ st.textContent='3D konnte nicht geladen werden. Bitte später noch einmal versuchen.'; }
 };
-document.getElementById('ex3d').oninput=e=>{ document.getElementById('exv').textContent='×'+e.target.value; if(m3d&&m3d.getSource('dem')) m3d.setTerrain({source:'dem',exaggeration:Number(e.target.value)}); };
-document.getElementById('li3d').oninput=e=>{ document.getElementById('liv').textContent=e.target.value+'°'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-illumination-direction',Number(e.target.value)); };
+document.querySelectorAll('.g3').forEach(b=>b.onclick=()=>{ z3.modus=b.dataset.g; z3Merk(); regler3d(); set3d(); });
+document.getElementById('r3d').onclick=()=>{ const s=document.getElementById('s3d'), zu=s.style.display!=='none';
+  s.style.display=zu?'none':'block'; document.getElementById('r3d').textContent=zu?'▴':'▾'; };
+document.getElementById('ex3d').oninput=e=>{ z3.ex=Number(e.target.value); z3Merk(); document.getElementById('exv').textContent='×'+z3.ex; if(m3d&&m3d.getSource('dem')) m3d.setTerrain({source:'dem',exaggeration:z3.ex}); };
+document.getElementById('li3d').oninput=e=>{ z3.licht=Number(e.target.value); z3Merk(); document.getElementById('liv').textContent=z3.licht+'°'; set3d(); };
+document.getElementById('rs3d').oninput=e=>{ z3.staerke=Number(e.target.value); z3Merk(); document.getElementById('rsv').textContent=z3.staerke+'%'; set3d(); };
 document.getElementById('pi3d').oninput=e=>{ document.getElementById('piv').textContent=e.target.value+'°'; if(m3d) m3d.setPitch(Number(e.target.value)); };
 setInterval(()=>{ try{ if(m3d&&document.getElementById('v3d').style.display==='block'){ const pv=Math.round(m3d.getPitch()); const el=document.getElementById('pi3d'); if(document.activeElement!==el){ el.value=pv; document.getElementById('piv').textContent=pv+'°'; } } }catch(e){} },500);
-document.getElementById('rs3d').oninput=e=>{ document.getElementById('rsv').textContent=e.target.value+'%'; if(m3d&&m3d.getLayer('hs')) m3d.setPaintProperty('hs','hillshade-exaggeration',Number(e.target.value)/100); };
 document.getElementById('x3d').onclick=()=>{ clearInterval(window.dot3Iv); if(m3d){ m3d.remove(); m3d=null; } document.getElementById('v3d').style.display='none'; };
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');
