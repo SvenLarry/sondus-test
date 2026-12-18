@@ -2,7 +2,7 @@
    Zweck: App startet ohne Netz, und einmal geladene Kartenkacheln
    bleiben im Wald verfügbar. */
 
-const SHELL = 'sg-shell-v9e';   // bei jeder neuen Fassung hochzaehlen
+const SHELL = 'sg-shell-v9f';   // bei jeder neuen Fassung hochzaehlen
 const TILES = 'sg-tiles-v1';
 const MAX_TILES = 12000;         // ca. 450–900 MB je nach Kachelgröße
 
